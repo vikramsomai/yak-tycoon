@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Yak Tycoon</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:system-ui,-apple-system,Roboto,sans-serif;color:#f4efe4;background:#14283a;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible{outline:2px solid #ffc857;outline-offset:2px}
+#app{height:var(--tg-viewport-stable-height,100dvh);max-width:520px;margin:auto;display:flex;flex-direction:column;background:linear-gradient(#14283a,#28536b)}
+header{padding:12px 16px 4px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.small{font-size:13px;color:#c0d2da}
+#coins{font-size:42px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;color:#ffc857;line-height:1.2}
+.bar{height:8px;border-radius:4px;background:#0c1b28;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:#ffc857;width:0}
+main{flex:1;min-height:0;position:relative}
+.page{position:absolute;inset:0;display:none;overflow-y:auto;padding:12px 16px}
+.page.on{display:block}
+#play.on{display:flex;flex-direction:column;overflow:hidden}
+#tap{flex:1;min-height:0;width:100%;touch-action:none;display:flex;align-items:center;justify-content:center}
+#tap svg{width:100%;height:100%;max-height:390px;transition:transform .07s;pointer-events:none}
+#tap.hit svg{transform:scale(.95)}
+.pop{position:fixed;font-size:27px;font-weight:800;color:#ffc857;pointer-events:none;animation:up .8s ease-out forwards;z-index:5}
+@keyframes up{to{transform:translateY(-100px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.pop{animation-duration:.3s}#tap svg{transition:none}}
+h2{font-size:18px;margin:8px 0 10px}
+.card{width:100%;text-align:left;display:flex;align-items:center;gap:12px;background:#1b3a4e;border-radius:12px;padding:12px;margin-bottom:8px;min-height:64px}
+.card .txt{flex:1;min-width:0}.card b{display:block}
+.price{background:#ffc857;color:#2b2110;font-weight:700;border-radius:8px;padding:8px 10px;white-space:nowrap;font-size:14px}
+.card:disabled{cursor:default}
+.card:disabled .price{background:#3a5668;color:#c0d2da}
+nav{display:flex;background:#0f2130;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;padding:12px 4px;border-radius:10px;color:#a9bfca;font-weight:600}
+nav button.on{background:#1b3a4e;color:#ffc857}
+#toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-90px);background:#f4efe4;color:#14283a;padding:10px 16px;border-radius:10px;font-weight:600;transition:transform .25s;z-index:9;width:max-content;max-width:88vw;text-align:center}
+#toast.on{transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="row small"><span id="level"></span><span id="rate"></span></div>
+  <div id="coins">0</div>
+  <div class="bar"><i id="xp"></i></div>
+</header>
+<main>
+  <section class="page on" id="play">
+    <button id="tap" aria-label="Tap the yak to earn coins">
+      <svg viewBox="0 0 320 320" aria-hidden="true">
+        <circle cx="160" cy="160" r="150" fill="#3b7186"/>
+        <path d="M22 220 95 105l38 55 42-80 123 140a150 150 0 0 1-276 0z" fill="#d9e5e8"/>
+        <path d="M14 195q146-45 292 0a150 150 0 0 1-292 0z" fill="#6f9a5b"/>
+        <path d="M100 125Q48 118 52 62q18 34 62 38zM220 125q52-7 48-63-18 34-62 38z" fill="#f1dfb8"/>
+        <path d="M92 142q-38-6-44 18 24 18 50 2zM228 142q38-6 44 18-24 18-50 2z" fill="#4a2c20"/>
+        <path d="M90 145q5-65 70-65t70 65l8 75-18-9-8 32-18-14-14 32-20-18-20 18-14-32-18 14-8-32-18 9z" fill="#5d3828"/>
+        <ellipse cx="160" cy="205" rx="49" ry="38" fill="#e3b892"/>
+        <ellipse cx="143" cy="199" rx="6" ry="8" fill="#5d3828"/><ellipse cx="177" cy="199" rx="6" ry="8" fill="#5d3828"/>
+        <path d="M140 220q20 16 40 0" fill="none" stroke="#5d3828" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="126" cy="152" r="13" fill="#fff"/><circle cx="194" cy="152" r="13" fill="#fff"/>
+        <circle cx="128" cy="154" r="7" fill="#1d1410"/><circle cx="192" cy="154" r="7" fill="#1d1410"/>
+        <path d="M108 112q12-42 52-42t52 42l-14 18-13-14-12 18-13-18-13 18-12-18-13 14z" fill="#7a4b34"/>
+        <path d="M112 246q48 36 96 0" fill="none" stroke="#d64545" stroke-width="11" stroke-linecap="round"/>
+        <circle cx="160" cy="272" r="16" fill="#ffc857"/><path d="M152 278h16" stroke="#8a6412" stroke-width="4"/>
+      </svg>
+    </button>
+    <div><div class="row small"><span>Energy</span><span id="energy"></span></div><div class="bar"><i id="ebar"></i></div></div>
+  </section>
+  <section class="page" id="build"><h2>Boosts</h2><div id="boosts"></div><h2>Businesses</h2><div id="biz"></div></section>
+  <section class="page" id="tasks"><h2>Rewards</h2><div id="tasklist"></div><h2>Friends</h2>
+    <button class="card" id="invite"><span class="txt"><b>Invite friends</b><span class="small">Share the game in any chat</span></span><span class="price">Share</span></button>
+    <p class="small">Coins are for fun inside the game. They have no cash value and cannot be withdrawn.</p>
+  </section>
+</main>
+<nav><button data-p="play" class="on">Play</button><button data-p="build">Upgrade</button><button data-p="tasks">Tasks</button></nav>
+</div>
+<div id="toast" role="status"></div>
+<script>
+// The bot username without @
+const BOT_USERNAME = 'YakTycoonGameBot';
+
+const $ = id => document.getElementById(id);
+const tg = window.Telegram && window.Telegram.WebApp;
+const cloud = tg && tg.initData && tg.isVersionAtLeast('6.9') ? tg.CloudStorage : null;
+const BIZ = [ // id, name, first price, coins per hour per level
+  ['tea','Tea stall',100,60],['momo','Momo shop',500,250],['lodge','Trek lodge',2500,1000],
+  ['wool','Wool mill',10000,3500],['bus','Mountain bus',40000,12000],['hydro','Hydro plant',200000,50000],
+  ['air','Hill airline',1000000,210000],['space','Yak space program',10000000,1800000]];
+const LEVELS = [0,2000,15000,75000,400000,2e6,1e7,5e7,2.5e8,1e9];
+const RANKS = ['Calf','Herder','Trader','Trail Guide','Lodge Owner','Merchant','Tycoon','Mountain Boss','Summit King','Yak Legend'];
+const OFFLINE_HOURS = 3;
+let s = {coins:0,total:0,taps:0,energy:500,tapLv:0,enLv:0,biz:{},claimed:{},day:'',streak:0,t:Date.now()};
+let ready = false;
+
+const fmt = n => n < 10000 ? Math.floor(n).toLocaleString('en') :
+  n < 1e6 ? (Math.floor(n/100)/10)+'K' : n < 1e9 ? (Math.floor(n/1e4)/100)+'M' : (Math.floor(n/1e7)/100)+'B';
+const level = () => LEVELS.filter(x => s.total >= x).length;
+const perTap = () => level() + s.tapLv;
+const maxEnergy = () => 500 + 250*s.enLv;
+const perHour = () => BIZ.reduce((a,b) => a + b[3]*(s.biz[b[0]]||0), 0);
+const bizCount = () => Object.values(s.biz).reduce((a,b) => a+b, 0);
+const bizPrice = b => Math.floor(b[2]*Math.pow(1.35, s.biz[b[0]]||0));
+const dayKey = d => d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+const earn = n => { s.coins += n; s.total += n; };
+const buzz = k => { try { tg.HapticFeedback.impactOccurred(k); } catch(e){} };
+let tt; const toast = m => { $('toast').textContent=m; $('toast').classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>$('toast').classList.remove('on'),2300); };
+
+function save(){ if(ready && cloud){ s.t = Date.now(); cloud.setItem('save', JSON.stringify(s), ()=>{}); } }
+function load(done){
+  if(!cloud) return done(true);
+  cloud.getItem('save', (err,v) => {
+    if(err) return done(false);
+    if(v) try { s = Object.assign(s, JSON.parse(v)); } catch(e){}
+    done(true);
+  });
+}
+
+function dailyReward(){
+  const y = new Date(); y.setDate(y.getDate()-1);
+  const n = s.day === dayKey(y) ? s.streak+1 : 1;
+  return {streak:n, coins:500*Math.min(n,10)};
+}
+const GOALS = [
+  ['t500','Tap 500 times',1000,()=>s.taps>=500],['b5','Own 5 business levels',2500,()=>bizCount()>=5],
+  ['l3','Reach level 3',5000,()=>level()>=3],['b25','Own 25 business levels',50000,()=>bizCount()>=25],
+  ['t10k','Tap 10,000 times',100000,()=>s.taps>=10000],['l6','Reach level 6',500000,()=>level()>=6]];
+
+const card = (act,title,sub,price,off) => `<button class="card" data-a="${act}" ${off?'disabled':''}><span class="txt"><b>${title}</b><span class="small">${sub}</span></span><span class="price">${price}</span></button>`;
+const prices = () => ({tap:200*2**s.tapLv, en:300*2**s.enLv});
+function lists(){
+  const p = prices();
+  put('boosts', card('tap','Stronger tap',`Now +${perTap()} per tap`,fmt(p.tap),s.coins<p.tap)+
+    card('en','Bigger energy tank',`Now ${maxEnergy()} energy`,fmt(p.en),s.coins<p.en));
+  put('biz', BIZ.map(b => card('biz:'+b[0],b[1],`Level ${s.biz[b[0]]||0}, adds ${fmt(b[3])} per hour`,fmt(bizPrice(b)),s.coins<bizPrice(b))).join(''));
+  const d = dailyReward(), got = s.day===dayKey(new Date());
+  put('tasklist', card('daily','Daily reward',got?`Streak: ${s.streak}. Come back tomorrow`:`Day ${d.streak} streak`,got?'Claimed':'+'+fmt(d.coins),got)+
+    GOALS.map(g => card('goal:'+g[0],g[1],s.claimed[g[0]]?'Done':g[3]()?'Ready to claim':'Not finished yet',s.claimed[g[0]]?'Claimed':'+'+fmt(g[2]),s.claimed[g[0]]||!g[3]())).join(''));
+}
+const cache = {};
+function put(id,html){ if(cache[id]!==html){ cache[id]=html; $(id).innerHTML=html; } }
+function draw(){
+  const l = level(), a = LEVELS[l-1], b = LEVELS[l];
+  $('coins').textContent = fmt(s.coins);
+  $('level').textContent = `Level ${l}: ${RANKS[l-1]}`;
+  $('rate').textContent = `+${fmt(perHour())} per hour`;
+  $('xp').style.width = (b ? (s.total-a)/(b-a)*100 : 100)+'%';
+  $('energy').textContent = `${Math.floor(s.energy)} / ${maxEnergy()}`;
+  $('ebar').style.width = s.energy/maxEnergy()*100+'%';
+}
+
+$('tap').addEventListener('pointerdown', e => { e.preventDefault(); doTap(e.clientX,e.clientY); });
+$('tap').addEventListener('keydown', e => { if((e.key===' '||e.key==='Enter') && !e.repeat){ e.preventDefault(); doTap(innerWidth/2,innerHeight/2); } });
+function doTap(x,y){
+  if(!ready) return;
+  if(s.energy < 1) return toast('Out of energy. Wait a moment.');
+  const before = level(), n = perTap();
+  s.energy--; s.taps++; earn(n); buzz('light');
+  const p = document.createElement('div'); p.className='pop'; p.textContent='+'+n;
+  p.style.left=(x-14)+'px'; p.style.top=(y-30)+'px'; document.body.append(p); setTimeout(()=>p.remove(),800);
+  $('tap').classList.add('hit'); setTimeout(()=>$('tap').classList.remove('hit'),70);
+  if(level()>before) toast(`Level up! You are now ${RANKS[level()-1]}`);
+  draw();
+}
+document.addEventListener('click', e => {
+  const n = e.target.closest('nav button');
+  if(n){ document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id===n.dataset.p));
+    document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b===n)); lists(); return; }
+  const c = e.target.closest('[data-a]'); if(!c || !ready) return;
+  const [a,id] = c.dataset.a.split(':'), p = prices();
+  const pay = x => s.coins>=x && (s.coins-=x, true);
+  if(a==='tap' && pay(p.tap)) s.tapLv++;
+  if(a==='en' && pay(p.en)){ s.enLv++; s.energy=maxEnergy(); }
+  if(a==='biz'){ const b=BIZ.find(x=>x[0]===id); if(pay(bizPrice(b))) s.biz[id]=(s.biz[id]||0)+1; }
+  if(a==='daily' && s.day!==dayKey(new Date())){ const d=dailyReward(); earn(d.coins); s.streak=d.streak; s.day=dayKey(new Date()); toast(`+${fmt(d.coins)} coins`); }
+  if(a==='goal'){ const g=GOALS.find(x=>x[0]===id); if(g[3]() && !s.claimed[id]){ s.claimed[id]=1; earn(g[2]); toast(`+${fmt(g[2])} coins`); } }
+  buzz('medium'); draw(); lists(); save();
+});
+$('invite').onclick = () => {
+  if(!BOT_USERNAME) return toast('Add your bot username first');
+  const u = 'https://t.me/share/url?url='+encodeURIComponent('https://t.me/'+BOT_USERNAME)+'&text='+encodeURIComponent('Build your mountain empire with me in Yak Tycoon!');
+  tg && tg.initData ? tg.openTelegramLink(u) : window.open(u,'_blank');
+};
+
+let last = Date.now();
+function tick(){
+  if(!ready) return;
+  const now = Date.now(), sec = Math.max(0,(now-last)/1000); last = now;
+  earn(perHour()/3600*Math.min(sec,OFFLINE_HOURS*3600));
+  s.energy = Math.min(maxEnergy(), s.energy+sec*2);
+  draw(); if(!$('play').classList.contains('on')) lists();
+}
+if(tg && tg.initData){ tg.ready(); tg.expand(); try{ tg.setHeaderColor('#14283a'); tg.disableVerticalSwipes(); }catch(e){} }
+draw();
+load(ok => {
+  if(!ok) return toast('Could not load your save. Close and reopen the game.');
+  const away = Math.max(0,(Date.now()-s.t)/1000), gain = perHour()/3600*Math.min(away,OFFLINE_HOURS*3600);
+  earn(gain); s.energy = Math.min(maxEnergy(), s.energy+away*2);
+  ready = true; last = Date.now();
+  if(gain>=1 && away>60) toast(`Your businesses earned ${fmt(gain)} coins`);
+  draw(); lists(); save(); setInterval(tick,250); setInterval(save,10000);
+});
+document.addEventListener('visibilitychange', () => { if(document.hidden) save(); });
+</script>
+</body>
+</html>
